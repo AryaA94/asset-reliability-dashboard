@@ -1,0 +1,12 @@
+[project]
+name = "asset-reliability"
+version = "0.1.0"
+description = "Reliability analytics on NASA C-MAPSS simulated turbofan data"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+markers = ["network: needs internet access (deselect with -m 'not network')"]
+addopts = "-m 'not network'"
