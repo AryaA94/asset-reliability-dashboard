@@ -1,7 +1,7 @@
 # Pinned versions, tested on Python 3.11 and 3.12.
-numpy==2.5.5
+numpy==2.4.6
 pandas==2.3.3
-scipy==1.18.1
+scipy==1.17.1
 lifelines==0.30.3
 scikit-learn==1.9.1
 matplotlib==3.11.2
