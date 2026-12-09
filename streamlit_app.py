@@ -14,6 +14,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
+from asset_reliability import excel_report  # noqa: E402
 from asset_reliability import maintenance as mt  # noqa: E402
 from asset_reliability import pipeline  # noqa: E402
 from asset_reliability import reliability as rel  # noqa: E402
@@ -73,6 +74,14 @@ with fleet_tab:
     )
     st.caption(f"Model: gradient boosting trained on RUL capped at {RUL_CAP} cycles, so predictions never exceed "
                f"{RUL_CAP}. *True RUL comes from NASA's answer file; a real fleet would not have it.")
+    st.download_button(
+        "Download Excel report (.xlsx)",
+        data=excel_report.build_workbook(fm, threshold, st.session_state.get("cp", 1.0),
+                                         st.session_state.get("cf", 5.0)),
+        file_name="fleet_report.xlsx",
+        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        help="Fleet table, Weibull and cost sheets with Excel charts. Uses the cost sliders' current values.",
+    )
 
 # ---------------- Engine detail ----------------
 with unit_tab:
@@ -144,13 +153,14 @@ with weibull_tab:
     ])
     left, right = st.columns(2)
     with left:
-        rc = alt.Chart(curves, title="Reliability R(t)").mark_line(strokeWidth=2, interpolate="step-after").encode(
-            x=alt.X("age:Q", title="Age (cycles)"),
-            y=alt.Y("R:Q", title="Probability of surviving past t"),
-            color=alt.Color("curve:N", scale=alt.Scale(range=[BLUE, ORANGE]),
-                            legend=alt.Legend(title=None, orient="bottom")),
-            tooltip=["curve", alt.Tooltip("age:Q", format=".0f"), alt.Tooltip("R:Q", format=".3f")],
-        )
+        names = ["Weibull fit (train failures)", "Kaplan-Meier (train + censored test)"]
+        color = alt.Color("curve:N", scale=alt.Scale(domain=names, range=[BLUE, ORANGE]),
+                          legend=alt.Legend(title=None, orient="top", labelLimit=400))
+        enc = dict(x=alt.X("age:Q", title="Age (cycles)"),
+                   y=alt.Y("R:Q", title="Probability of surviving past t"), color=color,
+                   tooltip=["curve", alt.Tooltip("age:Q", format=".0f"), alt.Tooltip("R:Q", format=".3f")])
+        rc = (alt.Chart(curves[curves.curve == names[0]], title="Reliability R(t)").mark_line(strokeWidth=2).encode(**enc)
+              + alt.Chart(curves[curves.curve == names[1]]).mark_line(strokeWidth=2, interpolate="step-after").encode(**enc))
         st.altair_chart(rc, use_container_width=True)
     with right:
         hz = pd.DataFrame({"age": grid, "hazard": w.hazard(grid)})
@@ -166,8 +176,8 @@ with cost_tab:
     st.markdown("Replace each engine at a planned age **T**, or when it fails, whichever comes first. "
                 "**The costs below are assumptions in relative units, not real prices.**")
     c1, c2 = st.columns(2)
-    cp = c1.slider("Preventive replacement cost Cp", 0.5, 10.0, 1.0, 0.5)
-    cf = c2.slider("Failure replacement cost Cf", 0.5, 100.0, 5.0, 0.5)
+    cp = c1.slider("Preventive replacement cost Cp", 0.5, 10.0, 1.0, 0.5, key="cp")
+    cf = c2.slider("Failure replacement cost Cf", 0.5, 100.0, 5.0, 0.5, key="cf")
     opt = mt.optimal_age(w.beta, w.eta, cp, cf)
     m1, m2, m3 = st.columns(3)
     if opt.age is None:
