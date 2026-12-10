@@ -33,7 +33,7 @@ streamlit run streamlit_app.py
 ## Tests
 
 ```bash
-pytest              # 50 tests; the 2 that need real data are skipped until run_all.py has been run
+pytest              # 52 tests; the 2 that need real data are skipped until run_all.py has been run
 pytest -m network   # also re-downloads the real dataset and checks it
 ```
 
@@ -183,7 +183,7 @@ I designed this project and built it using **Claude Code**, Anthropic's AI codin
 - the health index and RUL models, evaluated once on NASA's official test set;
 - the age-replacement cost model and its sensitivity analysis;
 - the Streamlit dashboard and Excel export;
-- 50 automated tests and GitHub Actions CI.
+- 52 automated tests and GitHub Actions CI.
 
 Every number in this README comes from running the code; the command that produces it is shown next to it.
 

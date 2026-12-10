@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import shutil
+import time
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -41,15 +42,25 @@ def verify(path: Path, expected_sha256: str) -> None:
         )
 
 
-def fetch(url: str, dest: Path) -> None:
-    """Download url to dest via a temporary file, so a failed download leaves nothing behind."""
+def fetch(url: str, dest: Path, attempts: int = 4, wait_seconds: float = 10.0) -> None:
+    """Download url to dest via a temporary file, so a failed download leaves nothing behind.
+
+    The NASA server is sometimes slow, so network errors are retried with a
+    growing wait (10 s, 20 s, 40 s) before giving up.
+    """
     tmp = dest.with_suffix(dest.suffix + ".part")
-    try:
-        with urllib.request.urlopen(url, timeout=120) as resp, open(tmp, "wb") as out:
-            shutil.copyfileobj(resp, out)
-        tmp.replace(dest)
-    finally:
-        tmp.unlink(missing_ok=True)
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(url, timeout=120) as resp, open(tmp, "wb") as out:
+                shutil.copyfileobj(resp, out)
+            tmp.replace(dest)
+            return
+        except OSError:  # URLError, timeouts and connection resets are all OSErrors
+            if attempt == attempts:
+                raise
+            time.sleep(wait_seconds * 2 ** (attempt - 1))
+        finally:
+            tmp.unlink(missing_ok=True)
 
 
 def safe_extract(zip_path: Path, out_dir: Path) -> list[Path]:

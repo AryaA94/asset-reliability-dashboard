@@ -88,3 +88,43 @@ def test_real_download(tmp_path):
     data_dir = dl.download_cmapss(tmp_path / "raw")
     lines = (data_dir / "train_FD001.txt").read_text().splitlines()
     assert len(lines) == 20631
+
+
+def test_fetch_retries_then_succeeds(tmp_path, monkeypatch):
+    calls = []
+
+    class FakeResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self, n=-1):
+            if getattr(self, "done", False):
+                return b""
+            self.done = True
+            return b"payload"
+
+    def flaky_urlopen(url, timeout):
+        calls.append(url)
+        if len(calls) < 3:
+            raise TimeoutError("timed out")
+        return FakeResponse()
+
+    monkeypatch.setattr(dl.urllib.request, "urlopen", flaky_urlopen)
+    dest = tmp_path / "file.zip"
+    dl.fetch("fake://u", dest, attempts=4, wait_seconds=0)
+    assert dest.read_bytes() == b"payload"
+    assert len(calls) == 3
+
+
+def test_fetch_gives_up_after_last_attempt(tmp_path, monkeypatch):
+    def always_fail(url, timeout):
+        raise TimeoutError("timed out")
+
+    monkeypatch.setattr(dl.urllib.request, "urlopen", always_fail)
+    with pytest.raises(TimeoutError):
+        dl.fetch("fake://u", tmp_path / "file.zip", attempts=2, wait_seconds=0)
+    assert not (tmp_path / "file.zip").exists()
+    assert not (tmp_path / "file.zip.part").exists()
