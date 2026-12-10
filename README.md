@@ -10,6 +10,8 @@ The project is a reliability analytics pipeline in Python and SQL:
 4. **Maintenance decision layer:** age-replacement policy that minimises expected cost per cycle.
 5. **Streamlit dashboard** and a one-click **Excel report**.
 
+**Live demo:** https://asset-reliability-dashboard.streamlit.app/ (hosted free on Streamlit Community Cloud; the first load after a quiet period can take a minute while the app wakes up)
+
 ![Fleet view](docs/screenshots/dashboard_fleet.png)
 
 ## Quickstart
@@ -171,7 +173,7 @@ The Excel report has four sheets (Read me, Fleet, Weibull, Cost), each data shee
 | ![Engine detail](docs/screenshots/dashboard_engine.png) | ![Weibull tab](docs/screenshots/dashboard_weibull.png) |
 | ![Cost tab](docs/screenshots/dashboard_cost.png) | |
 
-**Live demo:** not deployed yet. See "Deploying" below.
+**Live demo:** https://asset-reliability-dashboard.streamlit.app/
 
 ## How this project was built
 
