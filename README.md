@@ -92,7 +92,7 @@ Weibull MLE on the 100 run-to-failure train lifetimes, with 95% percentile boots
 | Censored MLE: stops count as "survived at least this long" | 4.82 | 236.6 | 216.8 |
 | Reference: true test failure times | 4.55 | 224.8 | 205.3 |
 
-Treating stops as failures underestimates mean life by 18% (168.4 vs 205.3). The censored fit is much closer but overestimates by 5.6% (216.8 vs 205.3). Kaplan-Meier median: 202 cycles with censoring vs 199 on the true lives. I have not established why the censored fit overshoots; one possible reason is that NASA's test cut-off points may not be independent of failure time, which standard censoring methods assume.
+Treating stops as failures underestimates mean life by 18% (168.4 vs 205.3). The censored fit is much closer but overestimates by 5.6% (216.8 vs 205.3). Kaplan-Meier median: 202 cycles with censoring vs 199 on the true lives. Why the censored fit overshoots has not been established; one possible reason is that NASA's test cut-off points may not be independent of failure time, which standard censoring methods assume.
 
 ![Censoring bias](docs/figures/censoring_bias.png)
 
@@ -109,7 +109,7 @@ Treating stops as failures underestimates mean life by 18% (168.4 vs 205.3). The
 
 **Models:** baseline = mean train life minus current age; gradient boosting (scikit-learn `HistGradientBoostingRegressor`, fixed settings `max_iter=300, learning_rate=0.05, max_leaf_nodes=31, random_state=0`, not tuned) on the smoothed sensors, age and health index.
 
-**RUL cap.** Early in an engine's life the sensors show almost no degradation, so the model cannot tell "300 cycles left" from "200 cycles left". The common fix is to cap the training target. I used **125 cycles**, chosen before looking at test results. Caps around 125 to 130 cycles are a common convention in C-MAPSS RUL papers; I have not checked a specific paper's value, so no source is cited and no published result is compared against.
+**RUL cap.** Early in an engine's life the sensors show almost no degradation, so the model cannot tell "300 cycles left" from "200 cycles left". The common fix is to cap the training target. This project uses **125 cycles**, chosen before looking at test results. Caps around 125 to 130 cycles are a common convention in C-MAPSS RUL papers; no specific paper's value was checked, so no source is cited and no published result is compared against.
 
 **Official FD001 test set** (100 engines, each scored at its last observed cycle against NASA's true RUL; used once):
 
@@ -133,7 +133,7 @@ Treating stops as failures underestimates mean life by 18% (168.4 vs 205.3). The
 | Cap 125 | 34.53 | 5,389.87 |
 | Cap 150 | 31.94 | 1,537.60 |
 
-In this CV, cap 150 did better than 125. This CV cuts engines much earlier than NASA's test set does (true test RULs run 7 to 145 cycles), so it contains many points where the true RUL is above any cap. I kept the pre-chosen 125 and did not score other caps on the test set, to avoid tuning on it.
+In this CV, cap 150 did better than 125. This CV cuts engines much earlier than NASA's test set does (true test RULs run 7 to 145 cycles), so it contains many points where the true RUL is above any cap. The pre-chosen 125 was kept, and other caps were not scored on the test set, to avoid tuning on it.
 
 ### Maintenance decision (`python scripts/run_maintenance.py`)
 
@@ -172,6 +172,20 @@ The Excel report has four sheets (Read me, Fleet, Weibull, Cost), each data shee
 | ![Cost tab](docs/screenshots/dashboard_cost.png) | |
 
 **Live demo:** not deployed yet. See "Deploying" below.
+
+## How this project was built
+
+I designed this project and built it using **Claude Code**, Anthropic's AI coding assistant. The work covered:
+
+- choosing the problem and dataset, and writing the specification: milestones, methods, and the rules this README follows (no invented numbers, simulated data clearly labelled, limitations stated openly);
+- the SQLite ETL, SQL views and analysis queries;
+- the Weibull, bootstrap and Kaplan-Meier analysis, including the censoring check against the known test-set lifetimes;
+- the health index and RUL models, evaluated once on NASA's official test set;
+- the age-replacement cost model and its sensitivity analysis;
+- the Streamlit dashboard and Excel export;
+- 50 automated tests and GitHub Actions CI.
+
+Every number in this README comes from running the code; the command that produces it is shown next to it.
 
 ## Assumptions
 
